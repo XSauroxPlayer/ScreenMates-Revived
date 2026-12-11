@@ -1,0 +1,8 @@
+* text=auto
+*.bat text eol=crlf
+*.ini text eol=crlf
+*.txt text eol=crlf
+*.ps1 text eol=crlf
+*.rc text eol=crlf
+*.patch text eol=lf
+*.png binary

@@ -1,0 +1,35 @@
+[package]
+name = "ruffle_flash"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Ruffle behind a small C API, for the Flash ActiveX stand-in of ScreenMates Revived"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ruffle_core = { path = "../third_party/ruffle/core", features = ["default_font"] }
+ruffle_render_wgpu = { path = "../third_party/ruffle/render/wgpu" }
+futures = "0.3"
+# zlib for rf_inflate (the same version Ruffle uses)
+flate2 = "1.1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+# the same version wgpu-hal uses: DXGI, to keep the graphics card's driver out of software rendering (warp.rs)
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_System_Memory"] }
+
+# wgpu-hal with its Direct3D 12 pipeline streams fixed for 32-bit (src/dx12/pipeline_desc.rs, add_object)
+[dev-dependencies]
+# examples/avm1_dump.rs: Ruffle's SWF parser
+swf = { path = "../third_party/ruffle/swf" }
+# examples/render_frames.rs with RF_TRACE: Ruffle's own warnings on the console
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[patch.crates-io]
+wgpu-hal = { path = "../third_party/wgpu-hal-30.0.2" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "unwind"

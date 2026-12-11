@@ -1,0 +1,22 @@
+# The mates and everything taken from them: never commit them. The playable collection is a release asset.
+sources/
+work/
+tmp_inventory/
+decomp/
+scratch/
+ghidra_project/
+*.exe
+*.zip
+*.rar
+
+# third-party code fetched for the build (see README: Building); wgpu-hal with its fix is committed
+third_party/ruffle/
+third_party/otvdm/
+third_party/otvdm_dl/
+third_party/jre/
+
+# build output, logs
+wrapper/build/
+ruffle_flash/target/
+__pycache__/
+*.log

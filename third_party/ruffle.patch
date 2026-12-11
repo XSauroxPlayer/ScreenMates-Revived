@@ -1,0 +1,54 @@
+diff --git a/core/src/player.rs b/core/src/player.rs
+index 2ff44500..9b754155 100644
+--- a/core/src/player.rs
++++ b/core/src/player.rs
+@@ -876,6 +876,49 @@ impl Player {
+         context.stage.root_clip()
+     }
+ 
++    /// ScreenMates Revived: the Flash ActiveX's SetVariable for ActionScript 1/2 movies. A plain name is a variable of
++    /// `_level0`; a path (`/clip:name`, `_level0.clip.name`) is resolved from `_level0`.
++    pub fn set_variable(&mut self, path: &str, value: &str) {
++        self.mutate_with_update_context(|context| {
++            let Some(root) = context.stage.root_clip() else { return };
++            if root.movie().is_action_script_3() {
++                return;
++            }
++            let mut activation = Activation::from_nothing(context, ActivationIdentifier::root("[SetVariable]"), root);
++            let name = AvmString::new_utf8(activation.gc(), path);
++            let value: Value<'_> = AvmString::new_utf8(activation.gc(), value).into();
++            let plain = !path.contains(['/', ':', '.']);
++            let result = match root.object1() {
++                Some(object) if plain => object.set(name, value, &mut activation),
++                _ => activation.set_variable(name, value),
++            };
++            if let Err(e) = &result {
++                tracing::warn!("SetVariable {path}: {e:?}");
++            }
++        });
++    }
++
++    /// ScreenMates Revived: the Flash ActiveX's GetVariable, as a string (None when the movie has no such variable).
++    pub fn get_variable(&mut self, path: &str) -> Option<String> {
++        self.mutate_with_update_context(|context| {
++            let root = context.stage.root_clip()?;
++            if root.movie().is_action_script_3() {
++                return None;
++            }
++            let mut activation = Activation::from_nothing(context, ActivationIdentifier::root("[GetVariable]"), root);
++            let name = AvmString::new_utf8(activation.gc(), path);
++            let plain = !path.contains(['/', ':', '.']);
++            let value: Value<'_> = match root.object1() {
++                Some(object) if plain => object.get(name, &mut activation).ok()?,
++                _ => activation.get_variable(name).ok()?.into(),
++            };
++            if value == Value::Undefined {
++                return None;
++            }
++            value.coerce_to_string(&mut activation).ok().map(|s| s.to_string())
++        })
++    }
++
+     pub fn is_fullscreen(&mut self) -> bool {
+         self.mutate_with_update_context(|context| {
+             context.stage.display_state() != StageDisplayState::Normal
